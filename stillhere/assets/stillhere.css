@@ -255,6 +255,30 @@ a:hover {
   color: #fff;
 }
 
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.button:disabled:hover,
+.button[aria-disabled="true"]:hover {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fff;
+}
+
+.button.secondary:disabled,
+.button.secondary[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.button.secondary:disabled:hover,
+.button.secondary[aria-disabled="true"]:hover {
+  background: transparent;
+  color: var(--forest);
+}
+
 .fine,
 .quiet {
   color: var(--ink);
@@ -325,10 +349,75 @@ a:hover {
 
 form.card {
   margin: 0;
+  position: relative;
+}
+
+.form-note {
+  margin: 0 0 1.1rem;
+  padding: 0.85rem 0.95rem;
+  background: var(--ok-bg);
+  border: 1px solid var(--forest);
+  border-radius: 12px;
+}
+
+.hp {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .form-row {
   margin-bottom: 1rem;
+}
+
+.contacts {
+  margin: 0 0 1.15rem;
+  padding: 0.95rem 0.95rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.contacts legend {
+  padding: 0 0.35rem;
+  font-weight: 700;
+}
+
+.contacts .hint {
+  margin-top: 0;
+}
+
+.contact-row {
+  margin: 0.9rem 0 0;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.contact-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.contact-row-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.contact-row .form-row:last-of-type {
+  margin-bottom: 0;
+}
+
+#add-contact {
+  margin-top: 0.9rem;
 }
 
 label,

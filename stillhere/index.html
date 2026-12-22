@@ -75,9 +75,16 @@
       </div>
       <div class="signup-layout">
         <form id="opt-in-form" class="card" action="/stillhere/#signup" method="post" novalidate>
-          <div id="form-errors" class="error-banner" role="alert" tabindex="-1" hidden>
-            <p>Please fix the following before signing up:</p>
+          <div id="form-errors" class="error-banner" role="alert" aria-live="assertive" tabindex="-1" hidden>
+            <p id="form-errors-title">Please fix the following before signing up:</p>
             <ul id="form-errors-list"></ul>
+          </div>
+
+          <p class="form-note" id="subscriber-note">This form is for wellness check-in subscribers. Emergency contacts are listed by their subscriber and opt in by replying <strong>YES</strong> to a one-time intro text.</p>
+
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" value="" autocomplete="off" tabindex="-1" aria-hidden="true">
           </div>
 
           <div class="form-row">
@@ -94,14 +101,43 @@
           </div>
 
           <div class="form-row">
-            <label for="role">Role <span class="req" aria-hidden="true">*</span></label>
-            <select id="role" name="role" required aria-required="true" aria-describedby="role-error">
-              <option value="">Select a role</option>
-              <option value="subscriber">Wellness Check-In Subscriber</option>
-              <option value="contact">Emergency Contact</option>
+            <label for="timezone">Time Zone <span class="req" aria-hidden="true">*</span></label>
+            <select id="timezone" name="timezone" required aria-required="true" aria-describedby="timezone-hint timezone-error">
+              <option value="">Select a time zone</option>
+              <option value="America/New_York">Eastern — America/New_York</option>
+              <option value="America/Indiana/Indianapolis">Indiana (Eastern) — America/Indiana/Indianapolis</option>
+              <option value="America/Chicago">Central — America/Chicago</option>
+              <option value="America/Denver">Mountain — America/Denver</option>
+              <option value="America/Phoenix">Arizona — America/Phoenix</option>
+              <option value="America/Los_Angeles">Pacific — America/Los_Angeles</option>
+              <option value="America/Anchorage">Alaska — America/Anchorage</option>
+              <option value="Pacific/Honolulu">Hawaii — Pacific/Honolulu</option>
             </select>
-            <p id="role-error" class="field-error" hidden></p>
+            <p id="timezone-hint" class="hint">StillHere uses this time zone to send check-ins at your local clock time.</p>
+            <p id="timezone-error" class="field-error" hidden></p>
           </div>
+
+          <div class="form-row">
+            <label for="check-in-time">Daily Check-In Time <span class="req" aria-hidden="true">*</span></label>
+            <input id="check-in-time" name="check-in-time" type="time" value="09:00" required aria-required="true" aria-describedby="check-in-hint check-in-error">
+            <p id="check-in-hint" class="hint">StillHere texts you at this local time each day.</p>
+            <p id="check-in-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-row">
+            <label for="second-check-in-time">Second Daily Check-In Time (optional)</label>
+            <input id="second-check-in-time" name="second-check-in-time" type="time" aria-describedby="second-check-in-hint second-check-in-error">
+            <p id="second-check-in-hint" class="hint">Optional. Add a second time if you want twice-daily check-ins.</p>
+            <p id="second-check-in-error" class="field-error" hidden></p>
+          </div>
+
+          <fieldset class="contacts" id="emergency-contacts">
+            <legend>Emergency Contacts (optional, up to 3)</legend>
+            <p class="hint" id="contacts-hint">Each listed contact will receive a one-time intro text asking them to reply <strong>YES</strong> before any alerts are ever sent to them.</p>
+            <div id="contacts-list"></div>
+            <p id="contacts-error" class="field-error" hidden></p>
+            <button class="button secondary" id="add-contact" type="button">Add emergency contact</button>
+          </fieldset>
 
           <div class="form-row">
             <label class="consent" for="sms-consent">
@@ -113,27 +149,32 @@
           </div>
 
           <div class="form-actions">
-            <button class="button" type="submit">Agree and sign up for SMS</button>
+            <button class="button" id="signup-submit" type="submit">Agree and sign up for SMS</button>
           </div>
           <noscript>
-            <p>JavaScript is off, so this form cannot confirm your sign-up in the browser. To opt in, email <a href="mailto:bobby.neeb@gmail.com">bobby.neeb@gmail.com</a> with your name, mobile number, and role, and say that you agree to the SMS terms. You can also text START to subscribe, or YES to confirm as an emergency contact.</p>
+            <p>JavaScript is off, so this form cannot complete your sign-up in the browser. To opt in, email <a href="mailto:bobby.neeb@gmail.com">bobby.neeb@gmail.com</a> with your name, mobile number, time zone, and check-in time, and say that you agree to the SMS terms. You can also text START to subscribe. Emergency contacts opt in by replying YES to a one-time intro text.</p>
           </noscript>
         </form>
 
         <div id="confirmation" class="confirm" hidden>
           <h2 id="confirm-title" tabindex="-1">Thank you, <span id="confirm-name"></span>.</h2>
-          <p>You opted in to SMS messages from StillHere. We will text the number below only for the role you chose.</p>
+          <p>You opted in to StillHere daily wellness check-in texts. We will text the number below on the schedule you chose.</p>
           <dl>
             <dt>Mobile Phone Number</dt>
             <dd id="confirm-phone"></dd>
-            <dt>Role</dt>
-            <dd id="confirm-role"></dd>
+            <dt>Time Zone</dt>
+            <dd id="confirm-timezone"></dd>
+            <dt>Daily Check-In Time</dt>
+            <dd id="confirm-check-in"></dd>
+            <dt>Second Daily Check-In Time</dt>
+            <dd id="confirm-second-check-in"></dd>
+            <dt>Emergency Contacts</dt>
+            <dd id="confirm-contacts"></dd>
             <dt>What you agreed to</dt>
             <dd>Recurring automated wellness check-in and/or missed check-in alert SMS messages. Message frequency varies (typically 1–2 messages per day for subscribers; alert-only for emergency contacts). Message and data rates may apply. Consent is not a condition of purchase.</dd>
           </dl>
-          <p id="confirm-subscriber">As a Wellness Check-In Subscriber, expect a scheduled check-in text. Reply OK when you’re all set. You can also text START to subscribe.</p>
-          <p id="confirm-contact" hidden>As an Emergency Contact, StillHere texts you only if a subscriber misses a check-in. You can also text YES to confirm.</p>
-          <p>Reply HELP for help or contact <a href="mailto:bobby.neeb@gmail.com">bobby.neeb@gmail.com</a>. Reply STOP to opt out at any time. Beta check-ins start when your number is activated. Questions go to the same email.</p>
+          <p id="confirm-next">Expect a confirmation text, then daily check-in texts at the time you chose. Reply OK when you’re all set.</p>
+          <p>Reply HELP for help or contact <a href="mailto:bobby.neeb@gmail.com">bobby.neeb@gmail.com</a>. Reply STOP to opt out at any time.</p>
           <p><a href="/stillhere/privacy/">Privacy Policy</a> · <a href="/stillhere/terms/">Terms &amp; Conditions</a></p>
           <button class="button secondary" id="signup-reset" type="button">Sign up another number</button>
         </div>
