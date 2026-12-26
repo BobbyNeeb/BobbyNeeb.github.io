@@ -508,9 +508,9 @@
   }
 
   function updateDurationHelpers() {
-    var nudgeMinutes = hoursInputToMinutes(nudgeInput.value);
+    var nudgeMinutes = Number(nudgeInput.value);
     var graceMinutes = hoursInputToMinutes(graceInput.value);
-    nudgeHelper.textContent = isFinite(nudgeMinutes) && nudgeMinutes >= 0
+    nudgeHelper.textContent = isFinite(nudgeMinutes) && nudgeInput.value !== "" && nudgeMinutes >= 0
       ? "That reminder is " + formatDuration(nudgeMinutes) + " after the check-in text."
       : "";
     graceHelper.textContent = isFinite(graceMinutes) && graceMinutes >= 0
@@ -563,7 +563,7 @@
     secondEnabled.checked = Boolean(second);
     secondCheckInInput.value = second;
     syncSecondCheckInRow();
-    nudgeInput.value = subscriber.nudge_after_minutes != null ? formatHoursInput(subscriber.nudge_after_minutes) : "";
+    nudgeInput.value = subscriber.nudge_after_minutes != null ? String(subscriber.nudge_after_minutes) : "";
     graceInput.value = subscriber.grace_window_minutes != null ? formatHoursInput(subscriber.grace_window_minutes) : "";
     updateDurationHelpers();
     hide(scheduleSuccess);
@@ -961,7 +961,7 @@
     var timezone = timezoneInput.value;
     var checkIn = normalizeTime(checkInInput.value);
     var second = secondEnabled.checked ? normalizeTime(secondCheckInInput.value) : "";
-    var nudge = hoursInputToMinutes(nudgeInput.value);
+    var nudge = Number(nudgeInput.value);
     var grace = hoursInputToMinutes(graceInput.value);
 
     if (!timezone) errors.push({ field: "timezone", message: "Choose your time zone." });
@@ -976,13 +976,16 @@
       else if (second === checkIn) errors.push({ field: "second_check_in_local_time", message: "Choose a second check-in time that is different from the first." });
     }
 
-    if (!nudgeInput.value || !isFinite(nudge) || nudge < 30 || nudge > 720) {
-      errors.push({ field: "nudge_after_minutes", message: "Enter a follow-up reminder from 0.5 to 12 hours." });
+    if (!nudgeInput.value || !Number.isInteger(nudge) || nudge < 30 || nudge > 720) {
+      errors.push({ field: "nudge_after_minutes", message: "Enter a follow-up reminder from 30 to 720 minutes." });
     }
     if (!graceInput.value || !isFinite(grace) || grace > 2880) {
       errors.push({ field: "grace_window_minutes", message: "Enter a grace window of at most 48 hours." });
-    } else if (isFinite(nudge) && grace <= nudge) {
-      errors.push({ field: "grace_window_minutes", message: "The grace window must be longer than the follow-up reminder." });
+    } else if (Number.isInteger(nudge) && grace <= nudge) {
+      errors.push({
+        field: "grace_window_minutes",
+        message: "The grace window (" + graceInput.value.trim() + " hours) must be longer than the follow-up reminder (" + nudge + " minutes)."
+      });
     }
 
     if (errors.length) {
