@@ -150,17 +150,17 @@
           </div>
 
           <div class="form-row">
-            <label for="nudge-after">Follow-up reminder (minutes) <span class="req" aria-hidden="true">*</span></label>
-            <input id="nudge-after" name="nudge-after" type="number" inputmode="numeric" min="30" max="720" step="1" required aria-required="true" aria-describedby="nudge-hint nudge-helper nudge-error">
-            <p id="nudge-hint" class="hint">If you have not replied, StillHere sends a reminder after this many minutes. Choose 30 to 720 minutes.</p>
+            <label for="nudge-after">Follow-up reminder (hours) <span class="req" aria-hidden="true">*</span></label>
+            <input id="nudge-after" name="nudge-after" type="number" inputmode="decimal" min="0.5" max="12" step="any" required aria-required="true" aria-describedby="nudge-hint nudge-helper nudge-error">
+            <p id="nudge-hint" class="hint">If you have not replied, StillHere sends a reminder after this many hours. Choose 0.5 to 12 hours. Decimal hours like 1.5 are fine.</p>
             <p id="nudge-helper" class="helper" aria-live="polite"></p>
             <p id="nudge-error" class="field-error" hidden></p>
           </div>
 
           <div class="form-row">
-            <label for="grace-window">Grace window (minutes) <span class="req" aria-hidden="true">*</span></label>
-            <input id="grace-window" name="grace-window" type="number" inputmode="numeric" min="31" max="2880" step="1" required aria-required="true" aria-describedby="grace-hint grace-helper grace-error">
-            <p id="grace-hint" class="hint">If a check-in is still missed after this many minutes, StillHere alerts your opted-in emergency contacts. This must be longer than the reminder delay, and no more than 2880 minutes (48 hours).</p>
+            <label for="grace-window">Grace window (hours) <span class="req" aria-hidden="true">*</span></label>
+            <input id="grace-window" name="grace-window" type="number" inputmode="decimal" min="0.5" max="48" step="any" required aria-required="true" aria-describedby="grace-hint grace-helper grace-error">
+            <p id="grace-hint" class="hint">If a check-in is still missed after this many hours, StillHere alerts your opted-in emergency contacts. This must be longer than the reminder delay, and no more than 48 hours. Decimal hours like 1.5 are fine.</p>
             <p id="grace-helper" class="helper" aria-live="polite"></p>
             <p id="grace-error" class="field-error" hidden></p>
           </div>
