@@ -259,6 +259,20 @@
     return parts.join(" ");
   }
 
+  function formatHoursInput(totalMinutes) {
+    var minutes = Number(totalMinutes);
+    if (!isFinite(minutes)) return "";
+    return String(Number((minutes / 60).toFixed(2)));
+  }
+
+  function hoursInputToMinutes(value) {
+    var raw = String(value == null ? "" : value).trim();
+    if (!raw) return NaN;
+    var hours = Number(raw);
+    if (!isFinite(hours)) return NaN;
+    return Math.round(hours * 60);
+  }
+
   function formatInTimeZone(iso, timeZone) {
     if (!iso) return "";
     var date = new Date(iso);
@@ -494,13 +508,13 @@
   }
 
   function updateDurationHelpers() {
-    var nudge = Number(nudgeInput.value);
-    var grace = Number(graceInput.value);
-    nudgeHelper.textContent = isFinite(nudge) && nudgeInput.value !== ""
-      ? "That reminder is " + formatDuration(nudge) + " after the check-in text."
+    var nudgeMinutes = Number(nudgeInput.value);
+    var graceMinutes = hoursInputToMinutes(graceInput.value);
+    nudgeHelper.textContent = isFinite(nudgeMinutes) && nudgeInput.value !== "" && nudgeMinutes >= 0
+      ? "That reminder is " + formatDuration(nudgeMinutes) + " after the check-in text."
       : "";
-    graceHelper.textContent = isFinite(grace) && graceInput.value !== ""
-      ? "That grace window is " + formatDuration(grace) + " after the check-in text."
+    graceHelper.textContent = isFinite(graceMinutes) && graceMinutes >= 0
+      ? "That grace window is " + formatDuration(graceMinutes) + " after the check-in text."
       : "";
   }
 
@@ -550,7 +564,7 @@
     secondCheckInInput.value = second;
     syncSecondCheckInRow();
     nudgeInput.value = subscriber.nudge_after_minutes != null ? String(subscriber.nudge_after_minutes) : "";
-    graceInput.value = subscriber.grace_window_minutes != null ? String(subscriber.grace_window_minutes) : "";
+    graceInput.value = subscriber.grace_window_minutes != null ? formatHoursInput(subscriber.grace_window_minutes) : "";
     updateDurationHelpers();
     hide(scheduleSuccess);
     clearScheduleFieldErrors();
@@ -948,7 +962,7 @@
     var checkIn = normalizeTime(checkInInput.value);
     var second = secondEnabled.checked ? normalizeTime(secondCheckInInput.value) : "";
     var nudge = Number(nudgeInput.value);
-    var grace = Number(graceInput.value);
+    var grace = hoursInputToMinutes(graceInput.value);
 
     if (!timezone) errors.push({ field: "timezone", message: "Choose your time zone." });
     else if (!isValidTimeZone(timezone)) errors.push({ field: "timezone", message: "Choose a valid time zone." });
@@ -963,12 +977,15 @@
     }
 
     if (!nudgeInput.value || !Number.isInteger(nudge) || nudge < 30 || nudge > 720) {
-      errors.push({ field: "nudge_after_minutes", message: "Enter a reminder delay from 30 to 720 minutes." });
+      errors.push({ field: "nudge_after_minutes", message: "Enter a follow-up reminder from 30 to 720 minutes." });
     }
-    if (!graceInput.value || !Number.isInteger(grace) || grace > 2880) {
-      errors.push({ field: "grace_window_minutes", message: "Enter a grace window of at most 2880 minutes." });
+    if (!graceInput.value || !isFinite(grace) || grace > 2880) {
+      errors.push({ field: "grace_window_minutes", message: "Enter a grace window of at most 48 hours." });
     } else if (Number.isInteger(nudge) && grace <= nudge) {
-      errors.push({ field: "grace_window_minutes", message: "The grace window must be longer than the reminder delay." });
+      errors.push({
+        field: "grace_window_minutes",
+        message: "The grace window (" + graceInput.value.trim() + " hours) must be longer than the follow-up reminder (" + nudge + " minutes)."
+      });
     }
 
     if (errors.length) {

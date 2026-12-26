@@ -158,9 +158,9 @@
           </div>
 
           <div class="form-row">
-            <label for="grace-window">Grace window (minutes) <span class="req" aria-hidden="true">*</span></label>
-            <input id="grace-window" name="grace-window" type="number" inputmode="numeric" min="31" max="2880" step="1" required aria-required="true" aria-describedby="grace-hint grace-helper grace-error">
-            <p id="grace-hint" class="hint">If a check-in is still missed after this many minutes, StillHere alerts your opted-in emergency contacts. This must be longer than the reminder delay, and no more than 2880 minutes (48 hours).</p>
+            <label for="grace-window">Grace window (hours) <span class="req" aria-hidden="true">*</span></label>
+            <input id="grace-window" name="grace-window" type="number" inputmode="decimal" min="0.5" max="48" step="any" required aria-required="true" aria-describedby="grace-hint grace-helper grace-error">
+            <p id="grace-hint" class="hint">If a check-in is still missed after this many hours, StillHere alerts your opted-in emergency contacts. This must be longer than the follow-up reminder in minutes, and no more than 48 hours. Decimal hours like 1.5 are fine.</p>
             <p id="grace-helper" class="helper" aria-live="polite"></p>
             <p id="grace-error" class="field-error" hidden></p>
           </div>
