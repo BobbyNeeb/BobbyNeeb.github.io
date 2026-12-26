@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage settings · StillHere</title>
+<meta name="description" content="Sign in with your StillHere mobile number to manage check-in times, vacation pauses, and emergency contacts.">
+<link rel="canonical" href="https://bobneeb.com/stillhere/settings/">
+<meta name="theme-color" content="#1B4332">
+<link rel="icon" href="/stillhere/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/stillhere/assets/stillhere.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/stillhere/">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#1B4332"/>
+        <circle cx="16" cy="16" r="6" fill="#F4EFE6"/>
+        <circle cx="16" cy="16" r="2.5" fill="#1B4332"/>
+      </svg>
+      <span>StillHere</span>
+    </a>
+    <nav class="nav" aria-label="StillHere">
+      <a href="/stillhere/">Home</a>
+      <a href="/stillhere/settings/" aria-current="page">Settings</a>
+      <a href="/stillhere/privacy/">Privacy</a>
+      <a href="/stillhere/terms/">Terms</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="section settings-page" aria-labelledby="settings-title">
+    <div class="wrap">
+      <p class="eyebrow">StillHere</p>
+      <h1 id="settings-title">Manage your settings</h1>
+      <p class="settings-lede">Sign in with the mobile number that receives your StillHere check-in texts. There is no password. StillHere texts you a one-time code.</p>
+      <p class="back"><a href="/stillhere/">Back to StillHere</a></p>
+
+      <div id="page-banner" class="status-banner" role="status" aria-live="polite" tabindex="-1" hidden></div>
+      <div id="page-error" class="error-banner" role="alert" aria-live="assertive" tabindex="-1" hidden>
+        <p id="page-error-title">Please try again.</p>
+        <ul id="page-error-list"></ul>
+      </div>
+
+      <div id="session-loading" class="card" hidden>
+        <p>Loading your StillHere settings…</p>
+      </div>
+
+      <div id="signin-panel">
+        <form id="request-code-form" class="card" action="/stillhere/settings/" method="post" novalidate>
+          <h2>Sign in</h2>
+          <p class="form-note">Enter the US mobile number where StillHere texts you. If that number is signed up, StillHere sends a 6-digit code. The code expires in 10 minutes.</p>
+          <div class="form-row">
+            <label for="signin-mobile">Mobile Phone Number <span class="req" aria-hidden="true">*</span></label>
+            <input id="signin-mobile" name="mobile" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="(555) 555-0100" required aria-required="true" aria-describedby="signin-mobile-hint signin-mobile-error">
+            <p id="signin-mobile-hint" class="hint">Use the same number that receives your daily check-in texts.</p>
+            <p id="signin-mobile-error" class="field-error" hidden></p>
+          </div>
+          <div class="form-actions">
+            <button class="button" id="request-code-submit" type="submit">Text me a sign-in code</button>
+          </div>
+        </form>
+
+        <form id="verify-code-form" class="card" action="/stillhere/settings/" method="post" novalidate hidden>
+          <h2>Enter your sign-in code</h2>
+          <p class="form-note" id="verify-code-note">If that number is signed up, StillHere sent a 6-digit code by text. Enter the code below.</p>
+          <p class="hint" id="verify-mobile-display"></p>
+          <div class="form-row">
+            <label for="signin-code">6-digit code <span class="req" aria-hidden="true">*</span></label>
+            <input id="signin-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-required="true" aria-describedby="signin-code-hint signin-code-error">
+            <p id="signin-code-hint" class="hint">The code is 6 numbers. It expires in 10 minutes.</p>
+            <p id="signin-code-error" class="field-error" hidden></p>
+          </div>
+          <div class="form-actions">
+            <button class="button" id="verify-code-submit" type="submit">Sign in</button>
+            <button class="button secondary" id="resend-code" type="button">Send a new code</button>
+            <button class="button secondary" id="change-mobile" type="button">Use a different number</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="dashboard" hidden>
+        <div class="settings-toolbar">
+          <p id="dashboard-hello" class="settings-hello" tabindex="-1"></p>
+          <button class="button secondary" id="sign-out" type="button">Sign out</button>
+        </div>
+
+        <section class="card settings-summary" aria-labelledby="account-title">
+          <h2 id="account-title">Your account</h2>
+          <dl class="facts" id="account-facts">
+            <dt>Name</dt>
+            <dd id="account-name"></dd>
+            <dt>Mobile number</dt>
+            <dd id="account-phone"></dd>
+            <dt>Check-in status</dt>
+            <dd id="account-status"></dd>
+          </dl>
+        </section>
+
+        <form id="schedule-form" class="card" action="/stillhere/settings/" method="post" novalidate>
+          <h2>Check-in schedule</h2>
+          <p>StillHere texts you at these local times. You can change the times, the follow-up reminder, and how long StillHere waits before alerting your contacts.</p>
+          <div id="schedule-success" class="status-banner status-ok" role="status" aria-live="polite" tabindex="-1" hidden>Your schedule was saved.</div>
+          <div id="schedule-errors" class="error-banner" role="alert" aria-live="assertive" tabindex="-1" hidden>
+            <p id="schedule-errors-title">Please fix the following before saving:</p>
+            <ul id="schedule-errors-list"></ul>
+          </div>
+
+          <div class="form-row">
+            <label for="timezone">Time Zone <span class="req" aria-hidden="true">*</span></label>
+            <select id="timezone" name="timezone" required aria-required="true" aria-describedby="timezone-hint timezone-error">
+              <option value="">Select a time zone</option>
+              <option value="America/New_York">Eastern — America/New_York</option>
+              <option value="America/Indiana/Indianapolis">Indiana (Eastern) — America/Indiana/Indianapolis</option>
+              <option value="America/Chicago">Central — America/Chicago</option>
+              <option value="America/Denver">Mountain — America/Denver</option>
+              <option value="America/Phoenix">Arizona — America/Phoenix</option>
+              <option value="America/Los_Angeles">Pacific — America/Los_Angeles</option>
+              <option value="America/Anchorage">Alaska — America/Anchorage</option>
+              <option value="Pacific/Honolulu">Hawaii — Pacific/Honolulu</option>
+            </select>
+            <p id="timezone-hint" class="hint">StillHere uses this time zone to send check-ins at your local clock time.</p>
+            <p id="timezone-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-row">
+            <label for="check-in-time">Daily Check-In Time <span class="req" aria-hidden="true">*</span></label>
+            <input id="check-in-time" name="check-in-time" type="time" required aria-required="true" aria-describedby="check-in-hint check-in-error">
+            <p id="check-in-hint" class="hint">StillHere texts you at this local time each day.</p>
+            <p id="check-in-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-row">
+            <label class="toggle" for="second-check-in-enabled">
+              <input id="second-check-in-enabled" name="second-check-in-enabled" type="checkbox">
+              <span>Add a second daily check-in</span>
+            </label>
+            <p id="second-check-in-toggle-hint" class="hint">Turn this on if you want StillHere to text you twice a day. Turn it off to keep one check-in a day.</p>
+          </div>
+
+          <div class="form-row" id="second-check-in-row" hidden>
+            <label for="second-check-in-time">Second Daily Check-In Time</label>
+            <input id="second-check-in-time" name="second-check-in-time" type="time" aria-describedby="second-check-in-hint second-check-in-error">
+            <p id="second-check-in-hint" class="hint">Choose a second local time that is different from the first.</p>
+            <p id="second-check-in-error" class="field-error" hidden></p>
+            <button class="button secondary" id="clear-second-check-in" type="button">Clear second check-in</button>
+          </div>
+
+          <div class="form-row">
+            <label for="nudge-after">Follow-up reminder (minutes) <span class="req" aria-hidden="true">*</span></label>
+            <input id="nudge-after" name="nudge-after" type="number" inputmode="numeric" min="30" max="720" step="1" required aria-required="true" aria-describedby="nudge-hint nudge-helper nudge-error">
+            <p id="nudge-hint" class="hint">If you have not replied, StillHere sends a reminder after this many minutes. Choose 30 to 720 minutes.</p>
+            <p id="nudge-helper" class="helper" aria-live="polite"></p>
+            <p id="nudge-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-row">
+            <label for="grace-window">Grace window (minutes) <span class="req" aria-hidden="true">*</span></label>
+            <input id="grace-window" name="grace-window" type="number" inputmode="numeric" min="31" max="2880" step="1" required aria-required="true" aria-describedby="grace-hint grace-helper grace-error">
+            <p id="grace-hint" class="hint">If a check-in is still missed after this many minutes, StillHere alerts your opted-in emergency contacts. This must be longer than the reminder delay, and no more than 2880 minutes (48 hours).</p>
+            <p id="grace-helper" class="helper" aria-live="polite"></p>
+            <p id="grace-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-actions">
+            <button class="button" id="schedule-submit" type="submit">Save schedule</button>
+          </div>
+        </form>
+
+        <section class="card" id="pause-section" aria-labelledby="pause-title">
+          <h2 id="pause-title">Vacation or offline pause</h2>
+          <p>Pause check-ins while you are traveling or away from your phone. During a pause, StillHere does not send daily check-in texts and does not alert your contacts for a missed check-in.</p>
+          <div id="pause-success" class="status-banner status-ok" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          <div id="pause-errors" class="error-banner" role="alert" aria-live="assertive" tabindex="-1" hidden>
+            <p id="pause-errors-title">Please fix the following:</p>
+            <ul id="pause-errors-list"></ul>
+          </div>
+
+          <div id="pause-current" hidden>
+            <p id="pause-current-status" class="pause-status"></p>
+            <dl class="facts">
+              <dt>Starts</dt>
+              <dd id="pause-start-display"></dd>
+              <dt>Ends</dt>
+              <dd id="pause-end-display"></dd>
+            </dl>
+            <div id="pause-cancel-confirm" class="confirm-box" hidden>
+              <p id="pause-cancel-copy">End this pause and start check-ins again?</p>
+              <div class="form-actions">
+                <button class="button" id="pause-cancel-yes" type="button">Yes, end this pause</button>
+                <button class="button secondary" id="pause-cancel-no" type="button">Keep this pause</button>
+              </div>
+            </div>
+            <div class="form-actions" id="pause-current-actions">
+              <button class="button" id="pause-cancel" type="button">Cancel pause</button>
+            </div>
+          </div>
+
+          <form id="pause-form" action="/stillhere/settings/" method="post" novalidate>
+            <div class="form-row">
+              <label class="toggle" for="pause-start-now">
+                <input id="pause-start-now" name="pause-start-now" type="checkbox" checked>
+                <span>Start this pause now</span>
+              </label>
+              <p class="hint">Leave this checked to pause check-ins immediately. Uncheck it to choose a later start time.</p>
+            </div>
+            <div class="form-row" id="pause-start-row" hidden>
+              <label for="pause-start">Pause start</label>
+              <input id="pause-start" name="pause-start" type="datetime-local" aria-describedby="pause-start-hint pause-start-error">
+              <p id="pause-start-hint" class="hint">Enter the start in your StillHere time zone.</p>
+              <p id="pause-start-error" class="field-error" hidden></p>
+            </div>
+            <div class="form-row">
+              <label for="pause-end">Pause end <span class="req" aria-hidden="true">*</span></label>
+              <input id="pause-end" name="pause-end" type="datetime-local" required aria-required="true" aria-describedby="pause-end-hint pause-end-error">
+              <p id="pause-end-hint" class="hint">Check-ins resume at this local time. A pause can last up to 90 days.</p>
+              <p id="pause-end-error" class="field-error" hidden></p>
+            </div>
+            <div class="form-actions">
+              <button class="button" id="pause-submit" type="submit">Schedule pause</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" id="contacts-section" aria-labelledby="contacts-title">
+          <h2 id="contacts-title">Emergency contacts</h2>
+          <p>You can list up to 3 emergency contacts. StillHere texts each new contact a one-time intro asking them to reply <strong>YES</strong>. Missed check-in alerts go only to contacts who opted in.</p>
+          <p class="hint">Both extra permissions start off. Turn one on only if you want that contact to be able to pause or end an active alert.</p>
+          <div id="contacts-success" class="status-banner status-ok" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          <div id="contacts-errors" class="error-banner" role="alert" aria-live="assertive" tabindex="-1" hidden>
+            <p id="contacts-errors-title">Please fix the following:</p>
+            <ul id="contacts-errors-list"></ul>
+          </div>
+          <div id="contacts-list"></div>
+          <p id="contacts-empty" class="hint" hidden>No emergency contacts are listed yet.</p>
+
+          <form id="add-contact-form" class="contact-add" action="/stillhere/settings/" method="post" novalidate>
+            <h3>Add emergency contact</h3>
+            <p class="hint">StillHere will text this person a one-time intro asking them to reply <strong>YES</strong> before any alerts are sent.</p>
+            <div class="form-row">
+              <label for="add-contact-name">Full Name <span class="req" aria-hidden="true">*</span></label>
+              <input id="add-contact-name" name="full_name" type="text" autocomplete="off" autocapitalize="words" maxlength="80" required aria-required="true" aria-describedby="add-contact-name-error">
+              <p id="add-contact-name-error" class="field-error" hidden></p>
+            </div>
+            <div class="form-row">
+              <label for="add-contact-mobile">US Mobile Phone Number <span class="req" aria-hidden="true">*</span></label>
+              <input id="add-contact-mobile" name="mobile" type="tel" autocomplete="off" inputmode="tel" maxlength="20" placeholder="(555) 555-0100" required aria-required="true" aria-describedby="add-contact-mobile-error">
+              <p id="add-contact-mobile-error" class="field-error" hidden></p>
+            </div>
+            <div class="form-actions">
+              <button class="button" id="add-contact-submit" type="submit">Add emergency contact</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <p class="settings-legal">Need help? Reply HELP to a StillHere text, or email <a href="mailto:bobby.neeb@gmail.com">bobby.neeb@gmail.com</a>. Read the <a href="/stillhere/privacy/">Privacy Policy</a> and <a href="/stillhere/terms/">Terms &amp; Conditions</a>.</p>
+      <noscript>
+        <p>JavaScript is off, so this page cannot sign you in. Turn JavaScript on, or email <a href="mailto:bobby.neeb@gmail.com">bobby.neeb@gmail.com</a> for help with your StillHere settings.</p>
+      </noscript>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p><strong>StillHere</strong></p>
+      <p>Wellness Check-In &amp; Alert Program</p>
+      <p>Operated by Bobby Neeb</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/stillhere/">Home</a>
+      <a href="/stillhere/settings/" aria-current="page">Settings</a>
+      <a href="/stillhere/privacy/">Privacy Policy</a>
+      <a href="/stillhere/terms/">Terms &amp; Conditions</a>
+      <a href="mailto:bobby.neeb@gmail.com">bobby.neeb@gmail.com</a>
+    </nav>
+  </div>
+  <div class="wrap footer-note">
+    <p>Message and data rates may apply. Reply STOP to opt out or HELP for help. StillHere is not an emergency service.</p>
+  </div>
+</footer>
+<script src="/stillhere/assets/settings.js"></script>
+</body>
+</html>
