@@ -23,6 +23,9 @@
   var addContactButton = document.getElementById("add-contact");
   var contactsList = document.getElementById("contacts-list");
   var contactsError = document.getElementById("contacts-error");
+  var contactsFields = document.getElementById("contacts-fields");
+  var selfTestInput = document.getElementById("self-test");
+  var selfTestActive = document.getElementById("self-test-active");
   var submitLabel = submitButton.textContent;
 
   var fields = {
@@ -182,6 +185,7 @@
   }
 
   applyBrowserTimeZone();
+  syncSelfTestUi();
 
   function clearField(key) {
     var field = fields[key];
@@ -233,10 +237,21 @@
     return Array.prototype.slice.call(contactsList.querySelectorAll(".contact-row"));
   }
 
+  function selfTestSelected() {
+    return Boolean(selfTestInput && selfTestInput.checked);
+  }
+
+  function syncSelfTestUi() {
+    var enabled = selfTestSelected();
+    if (selfTestActive) selfTestActive.hidden = !enabled;
+    if (contactsFields) contactsFields.hidden = enabled;
+    updateAddContactButton();
+  }
+
   function updateAddContactButton() {
     var atLimit = contactRows().length >= MAX_CONTACTS;
-    addContactButton.hidden = atLimit;
-    addContactButton.disabled = atLimit;
+    addContactButton.hidden = atLimit || selfTestSelected();
+    addContactButton.disabled = submitting || atLimit || selfTestSelected();
   }
 
   function addContactRow() {
@@ -305,7 +320,8 @@
     submitting = isSubmitting;
     submitButton.disabled = isSubmitting;
     submitButton.textContent = isSubmitting ? "Signing up…" : submitLabel;
-    addContactButton.disabled = isSubmitting || contactRows().length >= MAX_CONTACTS;
+    addContactButton.disabled = isSubmitting || contactRows().length >= MAX_CONTACTS || selfTestSelected();
+    if (selfTestInput) selfTestInput.disabled = isSubmitting;
     Array.prototype.forEach.call(form.querySelectorAll(".contact-remove"), function (button) {
       button.disabled = isSubmitting;
     });
@@ -373,8 +389,16 @@
     }
   });
 
+  if (selfTestInput) {
+    selfTestInput.addEventListener("change", function () {
+      if (submitting) return;
+      syncSelfTestUi();
+      if (selfTestSelected()) clearContactErrors();
+    });
+  }
+
   addContactButton.addEventListener("click", function () {
-    if (submitting) return;
+    if (submitting || selfTestSelected()) return;
     addContactRow();
   });
 
@@ -407,7 +431,8 @@
     var timezone = timezoneInput.value;
     var checkInTime = normalizeTime(checkInInput.value);
     var secondCheckInTime = normalizeTime(secondCheckInInput.value);
-    var contacts = collectContacts();
+    var usingSelfTest = selfTestSelected();
+    var contacts = usingSelfTest ? [] : collectContacts();
     var seenContactPhones = {};
 
     if (!name) {
@@ -454,8 +479,6 @@
         errors.push({ contact: contact, field: "phone", message: "Enter a US mobile number for " + label + "." });
       } else if (!isValidPhone(contact.mobileDigits)) {
         errors.push({ contact: contact, field: "phone", message: "Enter a valid 10-digit mobile number for " + label + "." });
-      } else if (phone && contact.mobileDigits === phone) {
-        errors.push({ contact: contact, field: "phone", message: "An emergency contact cannot use your own mobile number." });
       } else if (seenContactPhones[contact.mobileDigits]) {
         errors.push({ contact: contact, field: "phone", message: "Each emergency contact needs a different mobile number." });
       } else {
@@ -497,17 +520,25 @@
       contact.phoneInput.value = formatPhone(contact.mobileDigits);
     });
 
+    var emergencyContacts = contacts.map(function (contact) {
+      return {
+        fullName: contact.fullName,
+        mobile: formatPhone(contact.mobileDigits)
+      };
+    });
+    if (usingSelfTest) {
+      emergencyContacts = [{
+        fullName: name,
+        mobile: formatPhone(phone)
+      }];
+    }
+
     var payload = {
       fullName: name,
       mobile: formatPhone(phone),
       timezone: timezone,
       checkInLocalTime: checkInTime,
-      emergencyContacts: contacts.map(function (contact) {
-        return {
-          fullName: contact.fullName,
-          mobile: formatPhone(contact.mobileDigits)
-        };
-      }),
+      emergencyContacts: emergencyContacts,
       consent: true,
       disclosureVersion: DISCLOSURE_VERSION,
       sourceUrl: sourceUrl(),
@@ -549,7 +580,19 @@
         document.getElementById("confirm-second-check-in").textContent = secondCheckInTime
           ? formatTimeLabel(secondCheckInTime) + " local time"
           : "None. One check-in a day.";
-        if (contacts.length === 0) {
+        var selfContactListed = usingSelfTest || contacts.some(function (contact) {
+          return contact.mobileDigits === phone;
+        });
+        var realContacts = contacts.filter(function (contact) {
+          return contact.mobileDigits !== phone;
+        });
+        if (selfContactListed && realContacts.length === 0) {
+          document.getElementById("confirm-contacts").textContent = "Self-test mode is on. Missed check-in alerts will go to your own phone so you can try StillHere. Please add a real emergency contact soon from Settings.";
+        } else if (selfContactListed && realContacts.length === 1) {
+          document.getElementById("confirm-contacts").textContent = "Self-test mode is on, and 1 real emergency contact was added. They will receive a one-time intro text asking them to reply YES. Self-test mode ends automatically once a real contact opts in.";
+        } else if (selfContactListed) {
+          document.getElementById("confirm-contacts").textContent = "Self-test mode is on, and " + realContacts.length + " real emergency contacts were added. Each will receive a one-time intro text asking them to reply YES. Self-test mode ends automatically once a real contact opts in.";
+        } else if (contacts.length === 0) {
           document.getElementById("confirm-contacts").textContent = "None added.";
         } else if (contacts.length === 1) {
           document.getElementById("confirm-contacts").textContent = "1 emergency contact added. They will receive a one-time intro text asking them to reply YES before any alerts are sent.";
@@ -583,7 +626,7 @@
     form.reset();
     contactsList.textContent = "";
     contactSeq = 0;
-    updateAddContactButton();
+    syncSelfTestUi();
     applyBrowserTimeZone();
     checkInInput.value = "09:00";
     forceUnchecked();

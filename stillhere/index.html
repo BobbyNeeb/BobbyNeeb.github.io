@@ -134,10 +134,22 @@
 
           <fieldset class="contacts" id="emergency-contacts">
             <legend>Emergency Contacts (optional, up to 3)</legend>
-            <p class="hint" id="contacts-hint">Each listed contact will receive a one-time intro text asking them to reply <strong>YES</strong> before any alerts are ever sent to them.</p>
-            <div id="contacts-list"></div>
-            <p id="contacts-error" class="field-error" hidden></p>
-            <button class="button secondary" id="add-contact" type="button">Add emergency contact</button>
+            <p class="hint" id="contacts-hint">Each listed contact will receive a one-time intro text asking them to reply <strong>YES</strong> before any alerts are ever sent to them. You can also try StillHere yourself first.</p>
+            <div class="form-row self-test-option">
+              <label class="toggle" for="self-test">
+                <input id="self-test" name="self-test" type="checkbox" aria-describedby="self-test-hint">
+                <span>Try it myself first</span>
+              </label>
+              <p id="self-test-hint" class="hint">Send missed check-in alerts to your own phone so you can try StillHere before asking someone else. StillHere uses the name and mobile number you entered above. Please add a real emergency contact soon. You can add real contacts later from Settings.</p>
+            </div>
+            <div id="self-test-active" class="form-note" hidden>
+              <p>Self-test mode is on. Missed check-in alerts will go to your own phone. You do not need to retype your name or number. Real emergency contacts can be added later from <a href="/stillhere/settings/">Settings</a>.</p>
+            </div>
+            <div id="contacts-fields">
+              <div id="contacts-list"></div>
+              <p id="contacts-error" class="field-error" hidden></p>
+              <button class="button secondary" id="add-contact" type="button">Add emergency contact</button>
+            </div>
           </fieldset>
 
           <div class="form-row">

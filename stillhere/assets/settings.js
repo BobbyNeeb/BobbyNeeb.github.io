@@ -101,6 +101,10 @@
   var contactsErrors = document.getElementById("contacts-errors");
   var contactsErrorsTitle = document.getElementById("contacts-errors-title");
   var contactsErrorsList = document.getElementById("contacts-errors-list");
+  var selfTestBanner = document.getElementById("self-test-banner");
+  var selfTestAddContact = document.getElementById("self-test-add-contact");
+  var selfTestOffer = document.getElementById("self-test-offer");
+  var selfTestEnable = document.getElementById("self-test-enable");
 
   var busy = false;
   var settings = null;
@@ -302,6 +306,49 @@
     return STATUS_LABELS[status] || status || "Unknown";
   }
 
+  function subscriberPhoneDigits() {
+    return settings && settings.subscriber ? normalizePhone(settings.subscriber.phone_e164) : "";
+  }
+
+  function isSelfContact(contact) {
+    if (!contact) return false;
+    if (contact.is_self === true) return true;
+    var subscriberPhone = subscriberPhoneDigits();
+    var contactPhone = normalizePhone(contact.phone_e164 || contact.mobile);
+    return Boolean(subscriberPhone && contactPhone && subscriberPhone === contactPhone);
+  }
+
+  function listedContacts() {
+    return (settings && Array.isArray(settings.emergency_contacts)) ? settings.emergency_contacts : [];
+  }
+
+  function realContacts() {
+    return listedContacts().filter(function (contact) {
+      return !isSelfContact(contact);
+    });
+  }
+
+  function selfContact() {
+    var contacts = listedContacts();
+    var i;
+    for (i = 0; i < contacts.length; i += 1) {
+      if (isSelfContact(contacts[i])) return contacts[i];
+    }
+    return null;
+  }
+
+  function hasOptedInRealContact() {
+    return realContacts().some(function (contact) {
+      return contact.status === "opted_in";
+    });
+  }
+
+  function contactPhoneAlreadyListed(phone) {
+    return listedContacts().some(function (contact) {
+      return normalizePhone(contact.phone_e164 || contact.mobile) === phone;
+    });
+  }
+
   function canResendIntro(status) {
     return status !== "opted_in" && status !== "opted_out" && status !== "declined";
   }
@@ -442,6 +489,7 @@
     scheduleSubmit.textContent = scheduleLabel;
     pauseSubmit.textContent = pauseLabel;
     addContactSubmit.textContent = addContactLabel;
+    if (selfTestEnable) selfTestEnable.textContent = "Turn on self-test mode";
     showSignIn(message || "Your session ended. Please sign in again.");
   }
 
@@ -605,16 +653,23 @@
   }
 
   function updateAddContactVisibility() {
-    var count = settings && Array.isArray(settings.emergency_contacts)
-      ? settings.emergency_contacts.length
-      : 0;
+    var count = realContacts().length;
     if (count >= MAX_CONTACTS) hide(addContactForm);
     else show(addContactForm);
     addContactSubmit.disabled = busy || count >= MAX_CONTACTS;
   }
 
+  function renderSelfTestUi() {
+    var hasSelf = Boolean(selfContact());
+    if (hasSelf) show(selfTestBanner);
+    else hide(selfTestBanner);
+
+    if (!hasSelf && !hasOptedInRealContact()) show(selfTestOffer);
+    else hide(selfTestOffer);
+  }
+
   function renderContacts() {
-    var contacts = (settings && settings.emergency_contacts) || [];
+    var contacts = listedContacts();
     contactsList.textContent = "";
     hide(contactsSuccess);
     clearSectionError(contactsErrors, contactsErrorsList);
@@ -627,13 +682,16 @@
     contacts.forEach(function (contact, index) {
       contactsList.appendChild(buildContactCard(contact, index));
     });
+    renderSelfTestUi();
     updateAddContactVisibility();
   }
 
   function buildContactCard(contact, index) {
+    var self = isSelfContact(contact);
     var card = document.createElement("article");
-    card.className = "contact-card";
+    card.className = self ? "contact-card contact-card-self" : "contact-card";
     card.dataset.contactId = contact.id;
+    if (self) card.dataset.self = "true";
     var headingId = "contact-" + contact.id + "-title";
     card.setAttribute("aria-labelledby", headingId);
 
@@ -648,10 +706,16 @@
     phone.textContent = formatE164(contact.phone_e164);
     titleWrap.appendChild(heading);
     titleWrap.appendChild(phone);
+    if (self) {
+      var selfLabel = document.createElement("p");
+      selfLabel.className = "contact-self-label";
+      selfLabel.textContent = "Self-test contact — this is you";
+      titleWrap.appendChild(selfLabel);
+    }
     var badge = document.createElement("span");
     badge.className = "status-badge";
-    badge.dataset.status = contact.status || "";
-    badge.textContent = contactStatusLabel(contact.status);
+    badge.dataset.status = self ? "self_test" : (contact.status || "");
+    badge.textContent = self ? "Self-test mode" : contactStatusLabel(contact.status);
     head.appendChild(titleWrap);
     head.appendChild(badge);
     card.appendChild(head);
@@ -680,20 +744,27 @@
     nameRow.appendChild(nameError);
     card.appendChild(nameRow);
 
-    card.appendChild(buildPermission(
-      contact.id,
-      "pause",
-      contact.can_pause_escalation,
-      "Allow 3-hour PAUSE on active alerts",
-      "If a missed check-in alert is active, this contact may reply PAUSE to wait 3 hours before StillHere texts again."
-    ));
-    card.appendChild(buildPermission(
-      contact.id,
-      "allclear",
-      contact.can_allclear_escalation,
-      "Allow ALLCLEAR to end active alerts",
-      "If a missed check-in alert is active, this contact may reply ALLCLEAR to end the alert because they know you are okay."
-    ));
+    if (!self) {
+      card.appendChild(buildPermission(
+        contact.id,
+        "pause",
+        contact.can_pause_escalation,
+        "Allow 3-hour PAUSE on active alerts",
+        "If a missed check-in alert is active, this contact may reply PAUSE to wait 3 hours before StillHere texts again."
+      ));
+      card.appendChild(buildPermission(
+        contact.id,
+        "allclear",
+        contact.can_allclear_escalation,
+        "Allow ALLCLEAR to end active alerts",
+        "If a missed check-in alert is active, this contact may reply ALLCLEAR to end the alert because they know you are okay."
+      ));
+    } else {
+      var selfNote = document.createElement("p");
+      selfNote.className = "hint";
+      selfNote.textContent = "Pause and all-clear permissions stay off for self-test mode. You can remove this contact at any time.";
+      card.appendChild(selfNote);
+    }
 
     var actions = document.createElement("div");
     actions.className = "form-actions";
@@ -704,7 +775,7 @@
     saveButton.textContent = "Save contact";
     actions.appendChild(saveButton);
 
-    if (canResendIntro(contact.status)) {
+    if (!self && canResendIntro(contact.status)) {
       var resend = document.createElement("button");
       resend.className = "button secondary";
       resend.type = "button";
@@ -726,7 +797,9 @@
     confirm.hidden = true;
     confirm.dataset.role = "remove-confirm";
     var confirmCopy = document.createElement("p");
-    confirmCopy.textContent = "Remove " + (contact.full_name || "this contact") + " as an emergency contact? StillHere will stop texting this person.";
+    confirmCopy.textContent = self
+      ? "Remove self-test mode? Missed check-in alerts will no longer go to your own phone."
+      : "Remove " + (contact.full_name || "this contact") + " as an emergency contact? StillHere will stop texting this person.";
     var confirmActions = document.createElement("div");
     confirmActions.className = "form-actions";
     var confirmYes = document.createElement("button");
@@ -1173,14 +1246,17 @@
     var errors = [];
     var name = cleanName(addContactName.value);
     var phone = normalizePhone(addContactMobile.value);
-    var subscriberPhone = settings && settings.subscriber ? normalizePhone(settings.subscriber.phone_e164) : "";
+    var subscriberPhone = subscriberPhoneDigits();
+    var addingSelf = Boolean(subscriberPhone && phone === subscriberPhone);
 
     if (!name) errors.push({ input: addContactName, error: document.getElementById("add-contact-name-error"), message: "Enter this emergency contact’s full name." });
     else if (!isValidName(name)) errors.push({ input: addContactName, error: document.getElementById("add-contact-name-error"), message: "Enter a first and last name for this emergency contact." });
 
     if (!addContactMobile.value.trim()) errors.push({ input: addContactMobile, error: document.getElementById("add-contact-mobile-error"), message: "Enter a US mobile number for this emergency contact." });
     else if (!isValidPhone(phone)) errors.push({ input: addContactMobile, error: document.getElementById("add-contact-mobile-error"), message: "Enter a valid 10-digit mobile number for this emergency contact." });
-    else if (subscriberPhone && phone === subscriberPhone) errors.push({ input: addContactMobile, error: document.getElementById("add-contact-mobile-error"), message: "An emergency contact cannot use your own mobile number." });
+    else if (contactPhoneAlreadyListed(phone)) errors.push({ input: addContactMobile, error: document.getElementById("add-contact-mobile-error"), message: "That mobile number is already listed as an emergency contact." });
+    else if (addingSelf && hasOptedInRealContact()) errors.push({ input: addContactMobile, error: document.getElementById("add-contact-mobile-error"), message: "Self-test mode is unavailable while a real emergency contact is opted in." });
+    else if (!addingSelf && realContacts().length >= MAX_CONTACTS) errors.push({ input: addContactMobile, error: document.getElementById("add-contact-mobile-error"), message: "You can list up to 3 emergency contacts." });
 
     if (errors.length) {
       errors.forEach(function (item) {
@@ -1208,7 +1284,9 @@
       if ((result.response.status === 201 || result.response.ok) && result.data && result.data.ok === true) {
         addContactForm.reset();
         return loadSettings().then(function () {
-          contactsSuccess.textContent = "Emergency contact added. StillHere will text them a one-time intro asking them to reply YES.";
+          contactsSuccess.textContent = addingSelf
+            ? "Self-test mode is on. Missed check-in alerts will go to your own phone. Please add a real emergency contact soon."
+            : "Emergency contact added. StillHere will text them a one-time intro asking them to reply YES.";
           show(contactsSuccess);
         });
       }
@@ -1264,12 +1342,92 @@
     }
 
     if (action === "confirm-remove") {
+      var removingSelf = card.dataset.self === "true";
       mutateContact("/api/settings/contacts/" + encodeURIComponent(contactId), {
         method: "DELETE",
         auth: true
-      }, "Emergency contact removed.", "StillHere could not remove this emergency contact:");
+      }, removingSelf ? "Self-test mode is off." : "Emergency contact removed.", removingSelf ? "StillHere could not turn off self-test mode:" : "StillHere could not remove this emergency contact:");
     }
   });
+
+  function focusAddContactForm() {
+    var contactsSection = document.getElementById("contacts-section");
+    if (contactsSection) contactsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (addContactForm && !addContactForm.hidden) {
+      addContactName.focus();
+      return;
+    }
+    if (contactsSection) contactsSection.focus();
+  }
+
+  function enableSelfTest() {
+    if (busy) return;
+    hide(contactsSuccess);
+    clearSectionError(contactsErrors, contactsErrorsList);
+    var subscriber = settings && settings.subscriber ? settings.subscriber : {};
+    var name = cleanName(subscriber.full_name);
+    var phone = subscriberPhoneDigits();
+    if (!isValidName(name) || !isValidPhone(phone)) {
+      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "StillHere could not turn on self-test mode:", [
+        "StillHere needs your saved name and mobile number to turn on self-test mode."
+      ]);
+      return;
+    }
+    if (selfContact()) {
+      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "StillHere could not turn on self-test mode:", [
+        "Self-test mode is already on."
+      ]);
+      return;
+    }
+    if (hasOptedInRealContact()) {
+      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "StillHere could not turn on self-test mode:", [
+        "Self-test mode is unavailable while a real emergency contact is opted in."
+      ]);
+      return;
+    }
+
+    setBusy(true);
+    if (selfTestEnable) selfTestEnable.textContent = "Turning on self-test…";
+    api("/api/settings/contacts", {
+      method: "POST",
+      auth: true,
+      body: { full_name: name, mobile: formatPhone(phone) }
+    }).then(function (result) {
+      if (result.response.status === 401) {
+        handleAuthFailure("Your session ended. Please sign in again.");
+        return;
+      }
+      if ((result.response.status === 201 || result.response.ok) && result.data && result.data.ok === true) {
+        return loadSettings().then(function () {
+          contactsSuccess.textContent = "Self-test mode is on. Missed check-in alerts will go to your own phone. Please add a real emergency contact soon.";
+          show(contactsSuccess);
+        });
+      }
+      var messages = serverMessages(result.data);
+      if (!messages.length) messages = [fallbackError(result.response.status, "StillHere could not turn on self-test mode.")];
+      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "StillHere could not turn on self-test mode:", messages);
+    }).catch(function () {
+      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "StillHere could not turn on self-test mode:", [
+        "StillHere could not be reached. Check your connection and try again."
+      ]);
+    }).then(function () {
+      setBusy(false);
+      if (selfTestEnable) selfTestEnable.textContent = "Turn on self-test mode";
+    });
+  }
+
+  if (selfTestAddContact) {
+    selfTestAddContact.addEventListener("click", function () {
+      if (busy) return;
+      focusAddContactForm();
+    });
+  }
+
+  if (selfTestEnable) {
+    selfTestEnable.addEventListener("click", function () {
+      enableSelfTest();
+    });
+  }
 
   function saveContact(card, contactId) {
     hide(contactsSuccess);
@@ -1291,16 +1449,17 @@
 
     var pauseInput = card.querySelector("input[data-permission='pause']");
     var allclearInput = card.querySelector("input[data-permission='allclear']");
+    var self = card.dataset.self === "true";
     nameInput.value = name;
     mutateContact("/api/settings/contacts/" + encodeURIComponent(contactId), {
       method: "PATCH",
       auth: true,
       body: {
         full_name: name,
-        can_pause_escalation: Boolean(pauseInput && pauseInput.checked),
-        can_allclear_escalation: Boolean(allclearInput && allclearInput.checked)
+        can_pause_escalation: self ? false : Boolean(pauseInput && pauseInput.checked),
+        can_allclear_escalation: self ? false : Boolean(allclearInput && allclearInput.checked)
       }
-    }, "Emergency contact saved.", "StillHere could not save this emergency contact:");
+    }, self ? "Self-test contact saved." : "Emergency contact saved.", "StillHere could not save this emergency contact:");
   }
 
   function mutateContact(path, options, successMessage, errorTitle) {

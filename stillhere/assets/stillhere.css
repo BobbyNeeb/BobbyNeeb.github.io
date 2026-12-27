@@ -932,6 +932,56 @@ select[aria-invalid="true"] {
   padding-top: 0.25rem;
 }
 
+.self-test-option {
+  margin-top: 0.9rem;
+}
+
+.self-test-option .hint {
+  margin-top: 0.55rem;
+}
+
+.self-test-banner,
+.self-test-offer {
+  background: var(--ok-bg);
+  border: 2px solid var(--forest);
+  border-radius: 12px;
+  padding: 0.95rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.self-test-banner-title {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  color: var(--forest-deep);
+}
+
+.self-test-banner p,
+.self-test-offer p {
+  margin: 0 0 0.75rem;
+}
+
+.self-test-banner .form-actions,
+.self-test-offer .form-actions {
+  margin-top: 0;
+}
+
+.contact-card-self {
+  border-color: var(--forest);
+  background: var(--ok-bg);
+}
+
+.contact-self-label {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+  color: var(--forest-deep);
+}
+
+.status-badge[data-status="self_test"] {
+  background: var(--ok-bg);
+  border-color: var(--forest);
+  color: var(--forest-deep);
+}
+
 .settings-legal {
   margin-top: 1.5rem;
 }
