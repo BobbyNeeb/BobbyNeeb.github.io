@@ -88,6 +88,14 @@
           <button class="button secondary" id="sign-out" type="button">Sign out</button>
         </div>
 
+        <div id="self-test-banner" class="self-test-banner" role="status" hidden>
+          <p class="self-test-banner-title">Self-test mode</p>
+          <p>Missed check-in alerts currently go to your own phone so you can try StillHere. Please add a real emergency contact soon. Self-test mode ends automatically once a real contact opts in.</p>
+          <div class="form-actions">
+            <button class="button" id="self-test-add-contact" type="button">Add a real emergency contact</button>
+          </div>
+        </div>
+
         <section class="card settings-summary" aria-labelledby="account-title">
           <h2 id="account-title">Your account</h2>
           <dl class="facts" id="account-facts">
@@ -225,10 +233,16 @@
           </form>
         </section>
 
-        <section class="card" id="contacts-section" aria-labelledby="contacts-title">
+        <section class="card" id="contacts-section" aria-labelledby="contacts-title" tabindex="-1">
           <h2 id="contacts-title">Emergency contacts</h2>
-          <p>You can list up to 3 emergency contacts. StillHere texts each new contact a one-time intro asking them to reply <strong>YES</strong>. Missed check-in alerts go only to contacts who opted in.</p>
-          <p class="hint">Both extra permissions start off. Turn one on only if you want that contact to be able to pause or end an active alert.</p>
+          <p>You can list up to 3 emergency contacts. StillHere texts each new contact a one-time intro asking them to reply <strong>YES</strong>. Missed check-in alerts go only to contacts who opted in. A self-test contact does not count toward that limit.</p>
+          <p class="hint">Both extra permissions start off. Turn one on only if you want that contact to be able to pause or end an active alert. Self-test mode keeps those permissions off.</p>
+          <div id="self-test-offer" class="self-test-offer" hidden>
+            <p>No opted-in emergency contact is listed yet. Turn on self-test mode to send missed check-in alerts to your own phone while you try StillHere. Please add a real emergency contact soon.</p>
+            <div class="form-actions">
+              <button class="button secondary" id="self-test-enable" type="button">Turn on self-test mode</button>
+            </div>
+          </div>
           <div id="contacts-success" class="status-banner status-ok" role="status" aria-live="polite" tabindex="-1" hidden></div>
           <div id="contacts-errors" class="error-banner" role="alert" aria-live="assertive" tabindex="-1" hidden>
             <p id="contacts-errors-title">Please fix the following:</p>
