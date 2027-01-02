@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manage settings · StillHere</title>
-<meta name="description" content="Sign in with your StillHere mobile number to manage check-in times, vacation pauses, and emergency contacts.">
+<meta name="description" content="Sign in with your StillHere mobile number to manage check-in times, alert reminders, vacation pauses, and emergency contacts.">
 <link rel="canonical" href="https://bobneeb.com/stillhere/settings/">
 <meta name="theme-color" content="#1B4332">
 <link rel="icon" href="/stillhere/favicon.svg" type="image/svg+xml">
@@ -178,6 +178,81 @@
           </div>
         </form>
 
+        <form id="alerts-form" class="card" action="/stillhere/settings/" method="post" novalidate hidden>
+          <h2 id="alerts-title">Alert reminders</h2>
+          <p id="alerts-help">If a check-in is missed, your emergency contacts get the alert right away, then a reminder every 2 hours until someone responds or you check in. Reminders pause during quiet hours, based on each contact's own local time. The first alert always goes out immediately.</p>
+          <div id="alerts-success" class="status-banner status-ok" role="status" aria-live="polite" tabindex="-1" hidden>Your alert reminders were saved.</div>
+          <div id="alerts-errors" class="error-banner" role="alert" aria-live="assertive" tabindex="-1" hidden>
+            <p id="alerts-errors-title">Please fix the following before saving:</p>
+            <ul id="alerts-errors-list"></ul>
+          </div>
+
+          <div class="form-row">
+            <label for="alert-interval">Resend interval</label>
+            <select id="alert-interval" name="alert-interval" aria-describedby="alert-interval-hint alert-interval-helper alert-interval-error">
+              <option value="default">Use default (every 2 hours)</option>
+              <option value="1">Every 1 hour</option>
+              <option value="1.5">Every 1.5 hours</option>
+              <option value="2">Every 2 hours</option>
+              <option value="3">Every 3 hours</option>
+              <option value="4">Every 4 hours</option>
+              <option value="6">Every 6 hours</option>
+              <option value="8">Every 8 hours</option>
+              <option value="12">Every 12 hours</option>
+              <option value="custom">Custom interval</option>
+            </select>
+            <p id="alert-interval-hint" class="hint">Choose how often StillHere reminds contacts after the first alert. Use default sends StillHere back to every 2 hours. Custom intervals must be from 1 to 12 hours.</p>
+            <p id="alert-interval-helper" class="helper" aria-live="polite"></p>
+            <p id="alert-interval-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-row" id="alert-interval-custom-row" hidden>
+            <label for="alert-interval-custom">Custom resend interval (hours)</label>
+            <input id="alert-interval-custom" name="alert-interval-custom" type="number" inputmode="decimal" min="1" max="12" step="any" aria-describedby="alert-interval-custom-hint alert-interval-custom-error">
+            <p id="alert-interval-custom-hint" class="hint">Enter 1 to 12 hours. Decimal hours like 1.5 are fine.</p>
+            <p id="alert-interval-custom-error" class="field-error" hidden></p>
+          </div>
+
+          <fieldset class="choice-group" aria-describedby="quiet-hours-hint quiet-hours-helper quiet-mode-error">
+            <legend>Quiet hours</legend>
+            <p id="quiet-hours-hint" class="hint">Reminders pause during quiet hours in each contact’s local time. The default is 10:00 PM to 7:00 AM. Use default clears a custom window. Turning quiet hours off lets reminders go out at any hour.</p>
+            <label class="choice" for="quiet-mode-default">
+              <input id="quiet-mode-default" name="quiet-mode" type="radio" value="default">
+              <span>Use default quiet hours (10:00 PM to 7:00 AM)</span>
+            </label>
+            <label class="choice" for="quiet-mode-custom">
+              <input id="quiet-mode-custom" name="quiet-mode" type="radio" value="custom">
+              <span>Set custom quiet hours</span>
+            </label>
+            <label class="choice" for="quiet-mode-off">
+              <input id="quiet-mode-off" name="quiet-mode" type="radio" value="off">
+              <span>Turn quiet hours off</span>
+            </label>
+            <p id="quiet-mode-error" class="field-error" hidden></p>
+          </fieldset>
+
+          <div id="quiet-custom-row" hidden>
+            <div class="form-row">
+              <label for="quiet-start">Quiet hours start</label>
+              <input id="quiet-start" name="quiet-start" type="time" aria-describedby="quiet-start-hint quiet-start-error">
+              <p id="quiet-start-hint" class="hint">Reminders pause starting at this time in each contact’s local time.</p>
+              <p id="quiet-start-error" class="field-error" hidden></p>
+            </div>
+            <div class="form-row">
+              <label for="quiet-end">Quiet hours end</label>
+              <input id="quiet-end" name="quiet-end" type="time" aria-describedby="quiet-end-hint quiet-end-error">
+              <p id="quiet-end-hint" class="hint">Reminders can resume at this time. A window can go past midnight, such as 10:00 PM to 7:00 AM. The same start and end time turns quiet hours off.</p>
+              <p id="quiet-end-error" class="field-error" hidden></p>
+            </div>
+          </div>
+
+          <p id="quiet-hours-helper" class="helper" aria-live="polite"></p>
+
+          <div class="form-actions">
+            <button class="button" id="alerts-submit" type="submit">Save alert reminders</button>
+          </div>
+        </form>
+
         <section class="card" id="pause-section" aria-labelledby="pause-title">
           <h2 id="pause-title">Vacation or offline pause</h2>
           <p>Pause check-ins while you are traveling or away from your phone. During a pause, StillHere does not send daily check-in texts and does not alert your contacts for a missed check-in.</p>
@@ -237,6 +312,7 @@
           <h2 id="contacts-title">Emergency contacts</h2>
           <p>You can list up to 3 emergency contacts. StillHere texts each new contact a one-time intro asking them to reply <strong>YES</strong>. Missed check-in alerts go only to contacts who opted in. A self-test contact does not count toward that limit.</p>
           <p class="hint">Both extra permissions start off. Turn one on only if you want that contact to be able to pause or end an active alert. Self-test mode keeps those permissions off.</p>
+          <p id="contacts-timezone-hint" class="hint" hidden>Set each contact’s time zone so quiet hours follow that person’s local clock.</p>
           <div id="self-test-offer" class="self-test-offer" hidden>
             <p>No opted-in emergency contact is listed yet. Turn on self-test mode to send missed check-in alerts to your own phone while you try StillHere. Please add a real emergency contact soon.</p>
             <div class="form-actions">
