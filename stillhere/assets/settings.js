@@ -70,6 +70,25 @@
   var scheduleErrorsTitle = document.getElementById("schedule-errors-title");
   var scheduleErrorsList = document.getElementById("schedule-errors-list");
 
+  var alertsForm = document.getElementById("alerts-form");
+  var alertsHelp = document.getElementById("alerts-help");
+  var alertIntervalSelect = document.getElementById("alert-interval");
+  var alertIntervalCustomRow = document.getElementById("alert-interval-custom-row");
+  var alertIntervalCustom = document.getElementById("alert-interval-custom");
+  var alertIntervalHelper = document.getElementById("alert-interval-helper");
+  var quietModeDefault = document.getElementById("quiet-mode-default");
+  var quietModeCustom = document.getElementById("quiet-mode-custom");
+  var quietModeOff = document.getElementById("quiet-mode-off");
+  var quietCustomRow = document.getElementById("quiet-custom-row");
+  var quietStartInput = document.getElementById("quiet-start");
+  var quietEndInput = document.getElementById("quiet-end");
+  var quietHoursHelper = document.getElementById("quiet-hours-helper");
+  var alertsSubmit = document.getElementById("alerts-submit");
+  var alertsSuccess = document.getElementById("alerts-success");
+  var alertsErrors = document.getElementById("alerts-errors");
+  var alertsErrorsTitle = document.getElementById("alerts-errors-title");
+  var alertsErrorsList = document.getElementById("alerts-errors-list");
+
   var pauseCurrent = document.getElementById("pause-current");
   var pauseForm = document.getElementById("pause-form");
   var pauseStartNow = document.getElementById("pause-start-now");
@@ -101,6 +120,7 @@
   var contactsErrors = document.getElementById("contacts-errors");
   var contactsErrorsTitle = document.getElementById("contacts-errors-title");
   var contactsErrorsList = document.getElementById("contacts-errors-list");
+  var contactsTimezoneHint = document.getElementById("contacts-timezone-hint");
   var selfTestBanner = document.getElementById("self-test-banner");
   var selfTestAddContact = document.getElementById("self-test-add-contact");
   var selfTestOffer = document.getElementById("self-test-offer");
@@ -114,6 +134,12 @@
   var scheduleLabel = scheduleSubmit.textContent;
   var pauseLabel = pauseSubmit.textContent;
   var addContactLabel = addContactSubmit.textContent;
+  var alertsLabel = alertsSubmit ? alertsSubmit.textContent : "Save alert reminders";
+
+  var DEFAULT_ALERT_INTERVAL_MINUTES = 120;
+  var DEFAULT_QUIET_START = "22:00";
+  var DEFAULT_QUIET_END = "07:00";
+  var ALERT_INTERVAL_PRESETS = ["1", "1.5", "2", "3", "4", "6", "8", "12"];
 
   var scheduleFields = {
     timezone: { input: timezoneInput, error: document.getElementById("timezone-error") },
@@ -121,6 +147,12 @@
     second_check_in_local_time: { input: secondCheckInInput, error: document.getElementById("second-check-in-error") },
     nudge_after_minutes: { input: nudgeInput, error: document.getElementById("nudge-error") },
     grace_window_minutes: { input: graceInput, error: document.getElementById("grace-error") }
+  };
+
+  var alertFields = {
+    alert_resend_interval_minutes: { input: alertIntervalSelect, error: document.getElementById("alert-interval-error") },
+    quiet_start: { input: quietStartInput, error: document.getElementById("quiet-start-error") },
+    quiet_end: { input: quietEndInput, error: document.getElementById("quiet-end-error") }
   };
 
   function storageGet(key) {
@@ -277,6 +309,70 @@
     return Math.round(hours * 60);
   }
 
+  function hasOwn(object, key) {
+    return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key);
+  }
+
+  function subscriberHasAlertSettings(subscriber) {
+    return hasOwn(subscriber, "alert_resend_interval_minutes")
+      || hasOwn(subscriber, "effective_alert_resend_interval_minutes")
+      || hasOwn(subscriber, "quiet_start")
+      || hasOwn(subscriber, "quiet_end")
+      || hasOwn(subscriber, "effective_quiet_start")
+      || hasOwn(subscriber, "effective_quiet_end")
+      || hasOwn(subscriber, "quiet_hours_disabled");
+  }
+
+  function contactHasTimezone(contact) {
+    return hasOwn(contact, "timezone");
+  }
+
+  function settingsHaveContactTimezones() {
+    return listedContacts().some(contactHasTimezone);
+  }
+
+  function formatTimeLabel(value) {
+    var time = normalizeTime(value);
+    if (!time) return "";
+    var parts = time.split(":");
+    var hours = Number(parts[0]);
+    var minutes = parts[1];
+    var suffix = hours >= 12 ? "PM" : "AM";
+    var hour12 = hours % 12;
+    if (hour12 === 0) hour12 = 12;
+    return hour12 + ":" + minutes + " " + suffix;
+  }
+
+  function formatEveryHours(totalMinutes) {
+    var minutes = Number(totalMinutes);
+    if (!isFinite(minutes) || minutes <= 0) minutes = DEFAULT_ALERT_INTERVAL_MINUTES;
+    if (minutes === 60) return "1 hour";
+    var hours = Number((minutes / 60).toFixed(2));
+    return hours + " hours";
+  }
+
+  function fillTimezoneSelect(select, value) {
+    if (!select) return;
+    select.textContent = "";
+    var blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = "Select a time zone";
+    select.appendChild(blank);
+    US_TIMEZONES.forEach(function (zone) {
+      var option = document.createElement("option");
+      option.value = zone.value;
+      option.textContent = zone.label;
+      select.appendChild(option);
+    });
+    if (value && !optionExists(select, value)) {
+      var extra = document.createElement("option");
+      extra.value = value;
+      extra.textContent = value;
+      select.appendChild(extra);
+    }
+    select.value = value || "";
+  }
+
   function formatInTimeZone(iso, timeZone) {
     if (!iso) return "";
     var date = new Date(iso);
@@ -425,6 +521,18 @@
     });
   }
 
+  function clearAlertFieldErrors() {
+    Object.keys(alertFields).forEach(function (key) {
+      setFieldError(alertFields[key].input, alertFields[key].error, "");
+    });
+    setFieldError(alertIntervalCustom, document.getElementById("alert-interval-custom-error"), "");
+    var quietModeError = document.getElementById("quiet-mode-error");
+    if (quietModeError) {
+      quietModeError.hidden = true;
+      quietModeError.textContent = "";
+    }
+  }
+
   function serverMessages(payload) {
     var messages = [];
     if (!payload || typeof payload !== "object") return messages;
@@ -489,6 +597,7 @@
     scheduleSubmit.textContent = scheduleLabel;
     pauseSubmit.textContent = pauseLabel;
     addContactSubmit.textContent = addContactLabel;
+    if (alertsSubmit) alertsSubmit.textContent = alertsLabel;
     if (selfTestEnable) selfTestEnable.textContent = "Turn on self-test mode";
     showSignIn(message || "Your session ended. Please sign in again.");
   }
@@ -619,6 +728,153 @@
     clearSectionError(scheduleErrors, scheduleErrorsList);
   }
 
+  function selectedQuietMode() {
+    if (quietModeCustom && quietModeCustom.checked) return "custom";
+    if (quietModeOff && quietModeOff.checked) return "off";
+    if (quietModeDefault && quietModeDefault.checked) return "default";
+    return "";
+  }
+
+  function storedQuietMode(subscriber) {
+    var start = subscriber && subscriber.quiet_start;
+    var end = subscriber && subscriber.quiet_end;
+    if (start == null && end == null) return "default";
+    if (normalizeTime(start) && normalizeTime(start) === normalizeTime(end)) return "off";
+    return "custom";
+  }
+
+  function currentHelpIntervalMinutes() {
+    var subscriber = settings && settings.subscriber ? settings.subscriber : {};
+    var effective = Number(subscriber.effective_alert_resend_interval_minutes);
+    if (!isFinite(effective) || effective <= 0) effective = DEFAULT_ALERT_INTERVAL_MINUTES;
+    if (!alertIntervalSelect) return effective;
+    if (alertIntervalSelect.value === "default") {
+      return subscriber.alert_resend_interval_minutes == null ? effective : DEFAULT_ALERT_INTERVAL_MINUTES;
+    }
+    if (alertIntervalSelect.value === "custom") {
+      var customMinutes = hoursInputToMinutes(alertIntervalCustom.value);
+      return isFinite(customMinutes) && customMinutes > 0 ? customMinutes : effective;
+    }
+    var presetMinutes = hoursInputToMinutes(alertIntervalSelect.value);
+    return isFinite(presetMinutes) && presetMinutes > 0 ? presetMinutes : effective;
+  }
+
+  function updateAlertsHelp() {
+    if (!alertsHelp) return;
+    alertsHelp.textContent = "If a check-in is missed, your emergency contacts get the alert right away, then a reminder every " + formatEveryHours(currentHelpIntervalMinutes()) + " until someone responds or you check in. Reminders pause during quiet hours, based on each contact's own local time. The first alert always goes out immediately.";
+  }
+
+  function updateAlertIntervalHelper() {
+    if (!alertIntervalHelper) return;
+    var minutes = currentHelpIntervalMinutes();
+    if (alertIntervalSelect && alertIntervalSelect.value === "default") {
+      alertIntervalHelper.textContent = "StillHere will use the default reminder interval of every " + formatEveryHours(minutes) + ".";
+      return;
+    }
+    if (isFinite(minutes) && minutes > 0) {
+      alertIntervalHelper.textContent = "Contacts will get a reminder every " + formatEveryHours(minutes) + " after the first alert.";
+      return;
+    }
+    alertIntervalHelper.textContent = "";
+  }
+
+  function updateQuietHoursHelper() {
+    if (!quietHoursHelper) return;
+    var subscriber = settings && settings.subscriber ? settings.subscriber : {};
+    var mode = selectedQuietMode();
+    var start = "";
+    var end = "";
+    if (mode === "default") {
+      start = normalizeTime(subscriber.effective_quiet_start) || DEFAULT_QUIET_START;
+      end = normalizeTime(subscriber.effective_quiet_end) || DEFAULT_QUIET_END;
+      if (subscriber.quiet_start != null || subscriber.quiet_end != null) {
+        start = DEFAULT_QUIET_START;
+        end = DEFAULT_QUIET_END;
+      }
+      quietHoursHelper.textContent = "StillHere will use the default quiet hours, " + formatTimeLabel(start) + " to " + formatTimeLabel(end) + ", in each contact’s local time.";
+      return;
+    }
+    if (mode === "off") {
+      quietHoursHelper.textContent = "Quiet hours are off. Reminders can go out at any hour.";
+      return;
+    }
+    start = normalizeTime(quietStartInput && quietStartInput.value);
+    end = normalizeTime(quietEndInput && quietEndInput.value);
+    if (start && end && start === end) {
+      quietHoursHelper.textContent = "The same start and end time turns quiet hours off. Reminders can go out at any hour.";
+      return;
+    }
+    if (start && end) {
+      quietHoursHelper.textContent = "Quiet hours are " + formatTimeLabel(start) + " to " + formatTimeLabel(end) + " in each contact’s local time.";
+      return;
+    }
+    quietHoursHelper.textContent = "";
+  }
+
+  function syncAlertIntervalRow() {
+    if (!alertIntervalSelect || !alertIntervalCustomRow) return;
+    if (alertIntervalSelect.value === "custom") show(alertIntervalCustomRow);
+    else hide(alertIntervalCustomRow);
+    updateAlertsHelp();
+    updateAlertIntervalHelper();
+  }
+
+  function syncQuietHoursRow() {
+    if (!quietCustomRow) return;
+    if (selectedQuietMode() === "custom") {
+      if (quietStartInput && !normalizeTime(quietStartInput.value)) {
+        quietStartInput.value = normalizeTime(settings && settings.subscriber && settings.subscriber.quiet_start)
+          || normalizeTime(settings && settings.subscriber && settings.subscriber.effective_quiet_start)
+          || DEFAULT_QUIET_START;
+      }
+      if (quietEndInput && !normalizeTime(quietEndInput.value)) {
+        quietEndInput.value = normalizeTime(settings && settings.subscriber && settings.subscriber.quiet_end)
+          || normalizeTime(settings && settings.subscriber && settings.subscriber.effective_quiet_end)
+          || DEFAULT_QUIET_END;
+      }
+      show(quietCustomRow);
+    } else {
+      hide(quietCustomRow);
+    }
+    updateQuietHoursHelper();
+  }
+
+  function renderAlerts() {
+    var subscriber = settings.subscriber || {};
+    if (!alertsForm || !subscriberHasAlertSettings(subscriber)) {
+      hide(alertsForm);
+      return;
+    }
+    show(alertsForm);
+    hide(alertsSuccess);
+    clearAlertFieldErrors();
+    clearSectionError(alertsErrors, alertsErrorsList);
+
+    var storedInterval = subscriber.alert_resend_interval_minutes;
+    if (storedInterval == null) {
+      alertIntervalSelect.value = "default";
+      alertIntervalCustom.value = "";
+    } else {
+      var hoursValue = formatHoursInput(storedInterval);
+      if (ALERT_INTERVAL_PRESETS.indexOf(hoursValue) !== -1) {
+        alertIntervalSelect.value = hoursValue;
+        alertIntervalCustom.value = "";
+      } else {
+        alertIntervalSelect.value = "custom";
+        alertIntervalCustom.value = hoursValue;
+      }
+    }
+    syncAlertIntervalRow();
+
+    var mode = storedQuietMode(subscriber);
+    if (quietModeDefault) quietModeDefault.checked = mode === "default";
+    if (quietModeCustom) quietModeCustom.checked = mode === "custom";
+    if (quietModeOff) quietModeOff.checked = mode === "off";
+    quietStartInput.value = normalizeTime(subscriber.quiet_start) || normalizeTime(subscriber.effective_quiet_start) || DEFAULT_QUIET_START;
+    quietEndInput.value = normalizeTime(subscriber.quiet_end) || normalizeTime(subscriber.effective_quiet_end) || DEFAULT_QUIET_END;
+    syncQuietHoursRow();
+  }
+
   function renderPause() {
     var pause = currentPause();
     var timeZone = settings.subscriber && settings.subscriber.timezone;
@@ -678,6 +934,11 @@
 
     if (!contacts.length) show(contactsEmpty);
     else hide(contactsEmpty);
+
+    if (contactsTimezoneHint) {
+      if (settingsHaveContactTimezones()) show(contactsTimezoneHint);
+      else hide(contactsTimezoneHint);
+    }
 
     contacts.forEach(function (contact, index) {
       contactsList.appendChild(buildContactCard(contact, index));
@@ -743,6 +1004,36 @@
     nameRow.appendChild(nameInput);
     nameRow.appendChild(nameError);
     card.appendChild(nameRow);
+
+    if (contactHasTimezone(contact)) {
+      var timezoneRow = document.createElement("div");
+      timezoneRow.className = "form-row";
+      var timezoneId = "contact-" + contact.id + "-timezone";
+      var timezoneHintId = timezoneId + "-hint";
+      var timezoneErrorId = timezoneId + "-error";
+      var timezoneLabel = document.createElement("label");
+      timezoneLabel.setAttribute("for", timezoneId);
+      timezoneLabel.textContent = "Time zone";
+      var timezoneSelect = document.createElement("select");
+      timezoneSelect.id = timezoneId;
+      timezoneSelect.dataset.field = "timezone";
+      timezoneSelect.setAttribute("aria-describedby", timezoneHintId + " " + timezoneErrorId);
+      fillTimezoneSelect(timezoneSelect, contact.timezone || "");
+      var timezoneHint = document.createElement("p");
+      timezoneHint.id = timezoneHintId;
+      timezoneHint.className = "hint";
+      timezoneHint.textContent = "StillHere uses this contact’s local time for quiet hours. Reminders pause during quiet hours based on this time zone.";
+      var timezoneError = document.createElement("p");
+      timezoneError.id = timezoneErrorId;
+      timezoneError.className = "field-error";
+      timezoneError.dataset.fieldError = "timezone";
+      timezoneError.hidden = true;
+      timezoneRow.appendChild(timezoneLabel);
+      timezoneRow.appendChild(timezoneSelect);
+      timezoneRow.appendChild(timezoneHint);
+      timezoneRow.appendChild(timezoneError);
+      card.appendChild(timezoneRow);
+    }
 
     if (!self) {
       card.appendChild(buildPermission(
@@ -844,6 +1135,7 @@
   function renderAll() {
     renderAccount();
     renderSchedule();
+    renderAlerts();
     renderPause();
     renderContacts();
     showDashboard();
@@ -1023,6 +1315,21 @@
   graceInput.addEventListener("input", updateDurationHelpers);
   pauseStartNow.addEventListener("change", syncPauseStartRow);
 
+  if (alertIntervalSelect) {
+    alertIntervalSelect.addEventListener("change", syncAlertIntervalRow);
+  }
+  if (alertIntervalCustom) {
+    alertIntervalCustom.addEventListener("input", function () {
+      updateAlertsHelp();
+      updateAlertIntervalHelper();
+    });
+  }
+  [quietModeDefault, quietModeCustom, quietModeOff].forEach(function (input) {
+    if (input) input.addEventListener("change", syncQuietHoursRow);
+  });
+  if (quietStartInput) quietStartInput.addEventListener("input", updateQuietHoursHelper);
+  if (quietEndInput) quietEndInput.addEventListener("input", updateQuietHoursHelper);
+
   scheduleForm.addEventListener("submit", function (event) {
     event.preventDefault();
     if (busy) return;
@@ -1119,6 +1426,127 @@
       scheduleSubmit.textContent = scheduleLabel;
     });
   });
+
+  if (alertsForm) {
+    alertsForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (busy) return;
+      hide(alertsSuccess);
+      clearAlertFieldErrors();
+      clearSectionError(alertsErrors, alertsErrorsList);
+
+      var errors = [];
+      var intervalMinutes = null;
+      var intervalSelectValue = alertIntervalSelect.value;
+      if (intervalSelectValue === "default") {
+        intervalMinutes = null;
+      } else if (intervalSelectValue === "custom") {
+        intervalMinutes = hoursInputToMinutes(alertIntervalCustom.value);
+        if (!alertIntervalCustom.value || !isFinite(intervalMinutes) || intervalMinutes < 60 || intervalMinutes > 720) {
+          errors.push({
+            field: "alert_resend_interval_minutes",
+            input: alertIntervalCustom,
+            error: document.getElementById("alert-interval-custom-error"),
+            message: "Enter a custom resend interval from 1 to 12 hours."
+          });
+        }
+      } else {
+        intervalMinutes = hoursInputToMinutes(intervalSelectValue);
+        if (!isFinite(intervalMinutes) || intervalMinutes < 60 || intervalMinutes > 720) {
+          errors.push({
+            field: "alert_resend_interval_minutes",
+            message: "Choose a resend interval from 1 to 12 hours, or use the default."
+          });
+        }
+      }
+
+      var quietMode = selectedQuietMode();
+      var quietStart = null;
+      var quietEnd = null;
+      if (!quietMode) {
+        errors.push({ field: "quiet_mode", message: "Choose default quiet hours, custom quiet hours, or turn quiet hours off." });
+      } else if (quietMode === "custom") {
+        quietStart = normalizeTime(quietStartInput.value);
+        quietEnd = normalizeTime(quietEndInput.value);
+        if (!quietStartInput.value) errors.push({ field: "quiet_start", message: "Choose a quiet hours start time." });
+        else if (!quietStart) errors.push({ field: "quiet_start", message: "Enter a valid quiet hours start time." });
+        if (!quietEndInput.value) errors.push({ field: "quiet_end", message: "Choose a quiet hours end time." });
+        else if (!quietEnd) errors.push({ field: "quiet_end", message: "Enter a valid quiet hours end time." });
+      } else if (quietMode === "off") {
+        quietStart = "00:00";
+        quietEnd = "00:00";
+      }
+
+      if (errors.length) {
+        errors.forEach(function (item) {
+          if (item.input && item.error) setFieldError(item.input, item.error, item.message);
+          else if (item.field === "quiet_mode") {
+            var quietModeError = document.getElementById("quiet-mode-error");
+            if (quietModeError) {
+              quietModeError.hidden = false;
+              quietModeError.textContent = item.message;
+            }
+          } else if (alertFields[item.field]) {
+            setFieldError(alertFields[item.field].input, alertFields[item.field].error, item.message);
+          }
+        });
+        showSectionError(alertsErrors, alertsErrorsTitle, alertsErrorsList, "Please fix the following before saving:", errors.map(function (item) {
+          return item.message;
+        }));
+        return;
+      }
+
+      setBusy(true);
+      alertsSubmit.textContent = "Saving…";
+      api("/api/settings/alerts", {
+        method: "PATCH",
+        auth: true,
+        body: {
+          alert_resend_interval_minutes: intervalMinutes,
+          quiet_start: quietStart,
+          quiet_end: quietEnd
+        }
+      }).then(function (result) {
+        if (result.response.status === 401) {
+          handleAuthFailure("Your session ended. Please sign in again.");
+          return;
+        }
+        if (result.response.ok && result.data && result.data.ok === true) {
+          settings.subscriber.alert_resend_interval_minutes = result.data.alert_resend_interval_minutes;
+          settings.subscriber.effective_alert_resend_interval_minutes = result.data.effective_alert_resend_interval_minutes;
+          settings.subscriber.quiet_start = result.data.quiet_start;
+          settings.subscriber.quiet_end = result.data.quiet_end;
+          settings.subscriber.effective_quiet_start = result.data.effective_quiet_start;
+          settings.subscriber.effective_quiet_end = result.data.effective_quiet_end;
+          settings.subscriber.quiet_hours_disabled = result.data.quiet_hours_disabled;
+          renderAlerts();
+          show(alertsSuccess);
+          alertsSuccess.focus();
+          return;
+        }
+        var messages = serverMessages(result.data);
+        if (result.data && Array.isArray(result.data.errors)) {
+          result.data.errors.forEach(function (item) {
+            if (!item || !item.field) return;
+            if (item.field === "alert_resend_interval_minutes" && alertIntervalSelect.value === "custom") {
+              setFieldError(alertIntervalCustom, document.getElementById("alert-interval-custom-error"), item.message);
+            } else if (alertFields[item.field]) {
+              setFieldError(alertFields[item.field].input, alertFields[item.field].error, item.message);
+            }
+          });
+        }
+        if (!messages.length) messages = [fallbackError(result.response.status, "StillHere could not save these alert reminders.")];
+        showSectionError(alertsErrors, alertsErrorsTitle, alertsErrorsList, "StillHere could not save these alert reminders:", messages);
+      }).catch(function () {
+        showSectionError(alertsErrors, alertsErrorsTitle, alertsErrorsList, "StillHere could not save these alert reminders:", [
+          "StillHere could not be reached. Check your connection and try again."
+        ]);
+      }).then(function () {
+        setBusy(false);
+        alertsSubmit.textContent = alertsLabel;
+      });
+    });
+  }
 
   pauseForm.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -1433,36 +1861,53 @@
     hide(contactsSuccess);
     clearSectionError(contactsErrors, contactsErrorsList);
     var nameInput = card.querySelector("input[type='text']");
-    var nameError = card.querySelector(".field-error");
+    var nameError = nameInput ? document.getElementById(nameInput.id + "-error") : null;
+    var timezoneSelect = card.querySelector("select[data-field='timezone']");
+    var timezoneError = card.querySelector("[data-field-error='timezone']");
     var name = cleanName(nameInput.value);
+    var errors = [];
     setFieldError(nameInput, nameError, "");
+    if (timezoneSelect) setFieldError(timezoneSelect, timezoneError, "");
     if (!name) {
-      setFieldError(nameInput, nameError, "Enter this emergency contact’s full name.");
-      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "Please fix the following:", ["Enter this emergency contact’s full name."]);
-      return;
+      errors.push({ input: nameInput, error: nameError, message: "Enter this emergency contact’s full name." });
+    } else if (!isValidName(name)) {
+      errors.push({ input: nameInput, error: nameError, message: "Enter a first and last name for this emergency contact." });
     }
-    if (!isValidName(name)) {
-      setFieldError(nameInput, nameError, "Enter a first and last name for this emergency contact.");
-      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "Please fix the following:", ["Enter a first and last name for this emergency contact."]);
+    if (timezoneSelect) {
+      if (!timezoneSelect.value) {
+        errors.push({ input: timezoneSelect, error: timezoneError, message: "Choose a time zone for this emergency contact." });
+      } else if (!isValidTimeZone(timezoneSelect.value)) {
+        errors.push({ input: timezoneSelect, error: timezoneError, message: "Enter a valid IANA timezone, such as America/Indiana/Indianapolis." });
+      }
+    }
+    if (errors.length) {
+      errors.forEach(function (item) {
+        setFieldError(item.input, item.error, item.message);
+      });
+      showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, "Please fix the following:", errors.map(function (item) {
+        return item.message;
+      }));
       return;
     }
 
     var pauseInput = card.querySelector("input[data-permission='pause']");
     var allclearInput = card.querySelector("input[data-permission='allclear']");
     var self = card.dataset.self === "true";
+    var body = {
+      full_name: name,
+      can_pause_escalation: self ? false : Boolean(pauseInput && pauseInput.checked),
+      can_allclear_escalation: self ? false : Boolean(allclearInput && allclearInput.checked)
+    };
+    if (timezoneSelect) body.timezone = timezoneSelect.value;
     nameInput.value = name;
     mutateContact("/api/settings/contacts/" + encodeURIComponent(contactId), {
       method: "PATCH",
       auth: true,
-      body: {
-        full_name: name,
-        can_pause_escalation: self ? false : Boolean(pauseInput && pauseInput.checked),
-        can_allclear_escalation: self ? false : Boolean(allclearInput && allclearInput.checked)
-      }
-    }, self ? "Self-test contact saved." : "Emergency contact saved.", "StillHere could not save this emergency contact:");
+      body: body
+    }, self ? "Self-test contact saved." : "Emergency contact saved.", "StillHere could not save this emergency contact:", card);
   }
 
-  function mutateContact(path, options, successMessage, errorTitle) {
+  function mutateContact(path, options, successMessage, errorTitle, card) {
     setBusy(true);
     api(path, options).then(function (result) {
       if (result.response.status === 401) {
@@ -1477,6 +1922,13 @@
       }
       var messages = serverMessages(result.data);
       if (!messages.length) messages = [fallbackError(result.response.status)];
+      if (card) {
+        var timezoneSelect = card.querySelector("select[data-field='timezone']");
+        var timezoneError = card.querySelector("[data-field-error='timezone']");
+        if (timezoneSelect && messages[0] && /time ?zone/i.test(messages[0])) {
+          setFieldError(timezoneSelect, timezoneError, messages[0]);
+        }
+      }
       showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, errorTitle, messages);
     }).catch(function () {
       showSectionError(contactsErrors, contactsErrorsTitle, contactsErrorsList, errorTitle, [
